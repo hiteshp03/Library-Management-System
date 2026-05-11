@@ -1,0 +1,135 @@
+import sqlite3
+
+conn = sqlite3.connect("library.db")
+cursor = conn.cursor()
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS books (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    author TEXT NOT NULL,
+    issued_to TEXT,
+    status TEXT NOT NULL
+)
+""")
+conn.commit()
+
+
+# Add book
+def add_book():
+    title = input("Enter book title: ")
+    author = input("Enter author name: ")
+
+    cursor.execute(
+        "INSERT INTO books (title, author, status) VALUES (?, ?, ?)",
+        (title, author, "Available")
+    )
+    conn.commit()
+    print("Book added successfully!\n")
+
+
+# View books
+def view_books():
+    cursor.execute("SELECT * FROM books")
+    books = cursor.fetchall()
+
+    if not books:
+        print("No books found.\n")
+        return
+
+    print("\nLibrary Books:")
+    for book in books:
+        print(book)
+    print()
+
+
+# Search book
+def search_book():
+    keyword = input("Enter book title to search: ")
+
+    cursor.execute("SELECT * FROM books WHERE title LIKE ?", ('%' + keyword + '%',))
+    books = cursor.fetchall()
+
+    if books:
+        for book in books:
+            print(book)
+    else:
+        print("Book not found.")
+    print()
+
+
+# Issue book
+def issue_book():
+    book_id = int(input("Enter book ID to issue: "))
+    student = input("Enter student name: ")
+
+    cursor.execute("SELECT status FROM books WHERE id=?", (book_id,))
+    result = cursor.fetchone()
+
+    if result and result[0] == "Available":
+        cursor.execute(
+            "UPDATE books SET issued_to=?, status=? WHERE id=?",
+            (student, "Issued", book_id)
+        )
+        conn.commit()
+        print("Book issued successfully!\n")
+    else:
+        print("Book not available.\n")
+
+
+# Return book
+def return_book():
+    book_id = int(input("Enter book ID to return: "))
+
+    cursor.execute(
+        "UPDATE books SET issued_to=NULL, status='Available' WHERE id=?",
+        (book_id,)
+    )
+    conn.commit()
+    print("Book returned successfully!\n")
+
+
+# Delete book
+def delete_book():
+    book_id = int(input("Enter book ID to delete: "))
+
+    cursor.execute("DELETE FROM books WHERE id=?", (book_id,))
+    conn.commit()
+    print("Book deleted successfully!\n")
+
+
+# Menu
+while True:
+    print("===== Library Management System =====")
+    print("1. Add Book")
+    print("2. View Books")
+    print("3. Search Book")
+    print("4. Issue Book")
+    print("5. Return Book")
+    print("6. Delete Book")
+    print("7. Exit")
+
+    choice = input("Enter choice: ")
+
+    try:
+        if choice == "1":
+            add_book()
+        elif choice == "2":
+            view_books()
+        elif choice == "3":
+            search_book()
+        elif choice == "4":
+            issue_book()
+        elif choice == "5":
+            return_book()
+        elif choice == "6":
+            delete_book()
+        elif choice == "7":
+            print("Exiting...")
+            break
+        else:
+            print("Invalid choice.\n")
+    except Exception as e:
+        print("Error:", e)
+
+conn.close()
